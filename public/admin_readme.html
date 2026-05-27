@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lina Admin README</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --text: #172033;
+      --muted: #62708a;
+      --line: #d7deea;
+      --accent: #145af2;
+      --accent-soft: #edf3ff;
+      --success: #13795b;
+      --shadow: 0 20px 50px rgba(22, 32, 51, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      color: var(--text);
+      background: linear-gradient(180deg, #eef4ff 0%, var(--bg) 100%);
+    }
+
+    .page {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    .hero, .card {
+      background: var(--card);
+      border: 1px solid rgba(215, 222, 234, 0.9);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .hero {
+      padding: 28px;
+      margin-bottom: 20px;
+    }
+
+    .hero h1 {
+      margin: 0 0 10px;
+      font-size: 34px;
+    }
+
+    .hero p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.6;
+      max-width: 920px;
+    }
+
+    .card {
+      padding: 22px;
+      margin-bottom: 18px;
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 24px;
+    }
+
+    h3 {
+      margin: 18px 0 10px;
+      font-size: 18px;
+    }
+
+    p, li {
+      line-height: 1.6;
+    }
+
+    ul, ol {
+      margin: 10px 0 0 20px;
+      padding: 0;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: #264372;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    .code, pre {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13px;
+    }
+
+    pre {
+      margin: 12px 0 0;
+      padding: 16px;
+      overflow: auto;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: #f8fbff;
+      white-space: pre-wrap;
+    }
+
+    .note {
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: #edf8f3;
+      color: var(--success);
+      font-weight: 700;
+    }
+
+    .muted {
+      color: var(--muted);
+    }
+
+    @media (max-width: 900px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <section class="hero">
+      <h1>Lina Admin README</h1>
+      <p>
+        Эта страница описывает, как устроены <span class="code">https://lina.panfilius.ru/admin</span> и
+        <span class="code">https://lina.panfilius.ru/admin_laravel</span>, откуда берется HTML,
+        какие Laravel routes участвуют, и какие запросы выполняются после открытия страницы.
+      </p>
+      <div class="pill-row">
+        <span class="pill">Laravel 12.58.0</span>
+        <span class="pill">Nginx + PHP-FPM</span>
+        <span class="pill">Supabase JS</span>
+        <span class="pill">Blade Templates</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>1. Где лежит проект</h2>
+      <ul>
+        <li>Домен: <span class="code">lina.panfilius.ru</span></li>
+        <li>Laravel-проект: <span class="code">/var/www/www-root/data/www/lina.panfilius.ru</span></li>
+        <li>Public root nginx: <span class="code">/var/www/www-root/data/www/lina.panfilius.ru/public</span></li>
+        <li>nginx config: <span class="code">/etc/nginx/vhosts/www-root/lina.panfilius.ru.conf</span></li>
+      </ul>
+      <pre>location / {
+    try_files $uri $uri/ /index.php?$args;
+}</pre>
+      <p class="muted">
+        Это значит, что статика отдается напрямую из <span class="code">public</span>, а все остальные URL
+        передаются в Laravel через <span class="code">public/index.php</span>.
+      </p>
+    </section>
+
+    <section class="card">
+      <h2>2. Как работает /admin</h2>
+      <p>
+        <span class="code">/admin</span> не использует отдельный controller CRUD и не ходит в локальный Laravel API
+        за данными. Laravel здесь нужен только чтобы отрендерить Blade-шаблон и подставить настройки Supabase.
+      </p>
+      <h3>Route</h3>
+      <pre>Route::get('/admin', function () {
+    return view('admin', [
+        'supabaseUrl' => Config::get('services.supabase.url'),
+        'supabaseAnonKey' => Config::get('services.supabase.anon_key'),
+        'tables' => [...],
+    ]);
+});</pre>
+      <h3>Blade</h3>
+      <ul>
+        <li>HTML страницы: <span class="code">resources/views/admin.blade.php</span></li>
+        <li>В Blade прямо встроен JavaScript интерфейса</li>
+        <li>Laravel подставляет в HTML:
+          <span class="code">SUPABASE_URL</span>,
+          <span class="code">SUPABASE_ANON_KEY</span>,
+          список таблиц <span class="code">TABLES</span>
+        </li>
+      </ul>
+      <h3>Откуда берется HTML</h3>
+      <ol>
+        <li>Браузер запрашивает <span class="code">GET /admin</span></li>
+        <li>nginx передает запрос в Laravel</li>
+        <li>Laravel матчится на route <span class="code">/admin</span></li>
+        <li>Laravel рендерит <span class="code">resources/views/admin.blade.php</span></li>
+        <li>Готовый HTML возвращается браузеру</li>
+      </ol>
+    </section>
+
+    <section class="card">
+      <h2>3. Какие запросы делает /admin после загрузки</h2>
+      <p>
+        После первичного HTML-респондa страница работает как клиентская админка на JavaScript.
+        Она подключает CDN-библиотеку <span class="code">@supabase/supabase-js</span> и дальше идет напрямую в Supabase.
+      </p>
+      <pre>&lt;script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"&gt;&lt;/script&gt;
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);</pre>
+      <div class="grid">
+        <div>
+          <h3>Auth flow</h3>
+          <ul>
+            <li><span class="code">supabaseClient.auth.getSession()</span> - проверка активной сессии</li>
+            <li><span class="code">supabaseClient.auth.signInWithPassword()</span> - вход по email/password</li>
+            <li><span class="code">supabaseClient.auth.signOut()</span> - выход</li>
+            <li><span class="code">supabaseClient.auth.onAuthStateChange()</span> - реакция UI на смену сессии</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Data flow</h3>
+          <ul>
+            <li><span class="code">from(table).select('*').limit(100)</span> - загрузка строк</li>
+            <li><span class="code">from(table).insert(payload)</span> - создание записи</li>
+            <li><span class="code">from(table).update(payload).eq(...)</span> - обновление записи</li>
+            <li><span class="code">from(table).delete().eq(...)</span> - удаление записи</li>
+          </ul>
+        </div>
+      </div>
+      <div class="note">
+        Важно: /admin не использует локальные Laravel API routes для CRUD. Все CRUD-запросы идут из браузера напрямую в Supabase.
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>4. Какие таблицы доступны в /admin</h2>
+      <p>Список таблиц захардкожен в route <span class="code">/admin</span> в <span class="code">routes/web.php</span>.</p>
+      <pre>profiles
+posts
+events
+services
+service_reviews
+fuel_stations
+fuel_station_reviews
+notifications
+comments
+messages
+chats
+chat_participants
+likes
+follows
+event_registrations</pre>
+      <p class="muted">
+        Для каждой таблицы задаются: <span class="code">name</span>, <span class="code">label</span>,
+        <span class="code">keys</span> и <span class="code">orderBy</span>.
+      </p>
+    </section>
+
+    <section class="card">
+      <h2>5. Откуда /admin берет Supabase credentials</h2>
+      <ul>
+        <li>Laravel config: <span class="code">config/services.php</span></li>
+        <li>Ключи: <span class="code">services.supabase.url</span> и <span class="code">services.supabase.anon_key</span></li>
+        <li>Источники значений: <span class="code">SUPABASE_URL</span> и <span class="code">SUPABASE_ANON_KEY</span> в окружении</li>
+      </ul>
+      <pre>'supabase' => [
+    'url' => env('SUPABASE_URL', '...'),
+    'anon_key' => env('SUPABASE_ANON_KEY', '...'),
+],</pre>
+    </section>
+
+    <section class="card">
+      <h2>6. Как работает /admin_laravel</h2>
+      <p>
+        Это отдельная альтернативная админка. В отличие от <span class="code">/admin</span>, она уже использует локальный Laravel API
+        и сама работает с БД через PHP.
+      </p>
+      <h3>Маршруты</h3>
+      <pre>GET    /admin_laravel
+GET    /admin_laravel/api/session
+POST   /admin_laravel/api/login
+POST   /admin_laravel/api/logout
+GET    /admin_laravel/api/tables/{table}
+POST   /admin_laravel/api/tables/{table}
+PUT    /admin_laravel/api/tables/{table}
+DELETE /admin_laravel/api/tables/{table}</pre>
+      <h3>Контроллер</h3>
+      <ul>
+        <li><span class="code">app/Http/Controllers/AdminLaravelController.php</span></li>
+        <li>HTML страницы: <span class="code">resources/views/admin_laravel.blade.php</span></li>
+      </ul>
+      <h3>Поток работы</h3>
+      <ol>
+        <li>Браузер открывает <span class="code">GET /admin_laravel</span></li>
+        <li>Laravel рендерит <span class="code">admin_laravel.blade.php</span></li>
+        <li>JS на странице ходит уже в локальный Laravel API <span class="code">/admin_laravel/api/*</span></li>
+        <li>Контроллер работает с БД через <span class="code">DB::table(...)</span></li>
+      </ol>
+    </section>
+
+    <section class="card">
+      <h2>7. Главное различие между /admin и /admin_laravel</h2>
+      <div class="grid">
+        <div>
+          <h3>/admin</h3>
+          <ul>
+            <li>Route отдает Blade</li>
+            <li>Данные идут напрямую в Supabase из браузера</li>
+            <li>Auth через Supabase Auth</li>
+            <li>Laravel почти не участвует после отдачи HTML</li>
+          </ul>
+        </div>
+        <div>
+          <h3>/admin_laravel</h3>
+          <ul>
+            <li>Route отдает Blade</li>
+            <li>CRUD идет через локальный Laravel API</li>
+            <li>Auth хранится в Laravel session</li>
+            <li>Laravel сам читает и пишет БД</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>8. Короткая схема</h2>
+      <pre>/admin
+  browser -> GET /admin
+  nginx -> Laravel route
+  Laravel -> resources/views/admin.blade.php
+  browser <- HTML
+  browser -> Supabase Auth / Supabase tables
+
+/admin_laravel
+  browser -> GET /admin_laravel
+  nginx -> Laravel route
+  Laravel -> resources/views/admin_laravel.blade.php
+  browser <- HTML
+  browser -> /admin_laravel/api/*
+  Laravel -> DB::table(...)</pre>
+    </section>
+  </div>
+</body>
+</html>
